@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1f1913" />
+  <title>Mini RTS — Mobile Medieval RTS</title>
+  <link rel="stylesheet" href="/styles/main.css" />
+</head>
+<body>
+  <!-- Custom Medieval Pixel-Art Landscape Backdrop -->
+  <div id="menu-backdrop" class="screen-backdrop">
+    <canvas id="backdrop-canvas"></canvas>
+  </div>
+
+  <!-- Live Phaser Battlefield Container -->
+  <div id="game-container" class="hidden"></div>
+
+  <!-- 1. MAIN MENU -->
+  <section id="screen-menu" class="screen">
+    <div class="menu-shell">
+      <header class="crest-header">
+        <div class="crest-emblem">
+          <img class="pixel-icon" src="/assets/sprites/u_knight_1.png" alt="Knight" />
+          <img class="pixel-icon" src="/assets/sprites/b_hq_1.png" alt="Keep" />
+          <img class="pixel-icon" src="/assets/sprites/u_knight_2.png" alt="Knight" />
+        </div>
+        <h1 class="game-title">MINI RTS</h1>
+        <p class="game-subtitle">1v1 Medieval Strategy</p>
+      </header>
+
+      <div class="panel menu-card">
+        <div>
+          <label class="field-label" for="input-name">Commander Name</label>
+          <input id="input-name" class="input" type="text" maxlength="16" placeholder="Commander" autocomplete="nickname" />
+        </div>
+
+        <div>
+          <span class="field-label">Banner Color</span>
+          <div id="menu-color-picker" class="color-picker"></div>
+        </div>
+
+        <button id="btn-open-create" class="btn btn-gold btn-block">Host Match</button>
+        <div class="menu-row">
+          <button id="btn-open-join" class="btn btn-primary">Join Code</button>
+          <button id="btn-toggle-lobbies" class="btn">Public Lobbies</button>
+        </div>
+
+        <!-- Inline Public Lobbies Drawer -->
+        <div id="menu-lobbies-box" class="hidden" style="display:flex;flex-direction:column;gap:6px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="field-label" style="margin:0;">Open Lobbies</span>
+            <button id="btn-refresh-menu-lobbies" class="btn btn-sm">Refresh</button>
+          </div>
+          <div id="menu-lobby-list" class="public-list"></div>
+        </div>
+
+        <button id="btn-open-settings-menu" class="btn btn-sm">Audio &amp; Display</button>
+      </div>
+
+      <div class="menu-footer">
+        <span><span id="conn-dot" class="status-dot offline"></span><span id="conn-label">Connecting...</span></span>
+        <span>Mobile RTS</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. CREATE / JOIN ROOM SCREEN -->
+  <section id="screen-room" class="screen hidden">
+    <div class="panel dialog-card">
+      <div class="dialog-header">
+        <h2 id="room-dialog-title" class="dialog-title">Host Match</h2>
+        <button id="btn-room-back" class="btn btn-sm">Back</button>
+      </div>
+
+      <div id="room-error" class="error-banner hidden"></div>
+
+      <div id="panel-create" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+        <p style="margin:0;font-size:13px;color:var(--text-dim);">
+          Create a 1v1 room and share the 6-character code or list it publicly.
+        </p>
+        <label class="setting-row" style="cursor:pointer;">
+          <span>Show in Public Lobbies</span>
+          <input id="chk-public" type="checkbox" checked />
+        </label>
+        <button id="btn-create-confirm" class="btn btn-gold btn-block">Create Lobby</button>
+      </div>
+
+      <div id="panel-join" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+        <div>
+          <label class="field-label" for="input-room-code">Room Code</label>
+          <input id="input-room-code" class="input input-code" type="text" maxlength="6" placeholder="ABC234" autocomplete="off" />
+        </div>
+        <button id="btn-join-confirm" class="btn btn-primary btn-block">Join Lobby</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. MULTIPLAYER LOBBY -->
+  <section id="screen-lobby" class="screen hidden">
+    <div class="panel dialog-card">
+      <div class="dialog-header">
+        <h2 class="dialog-title">Battle Lobby</h2>
+        <button id="btn-lobby-leave" class="btn btn-sm btn-danger">Leave</button>
+      </div>
+
+      <div id="lobby-error" class="error-banner hidden"></div>
+
+      <div class="room-code-box">
+        <div>
+          <div class="field-label" style="margin:0;">Room Code</div>
+          <div id="lobby-code" class="room-code-value">------</div>
+        </div>
+        <button id="btn-copy-code" class="btn btn-sm">Copy</button>
+      </div>
+
+      <div class="lobby-slots">
+        <div id="slot-card-1" class="player-slot">
+          <span class="slot-badge">PLAYER 1</span>
+          <img class="pixel-icon" src="/assets/sprites/u_soldier_1.png" width="38" height="38" alt="P1" />
+          <div id="lobby-p1-name" class="slot-name">Waiting...</div>
+          <div id="lobby-p1-ready" class="slot-ready">Not ready</div>
+        </div>
+        <div id="slot-card-2" class="player-slot">
+          <span class="slot-badge">PLAYER 2</span>
+          <img class="pixel-icon" src="/assets/sprites/u_soldier_2.png" width="38" height="38" alt="P2" />
+          <div id="lobby-p2-name" class="slot-name">Waiting...</div>
+          <div id="lobby-p2-ready" class="slot-ready">Empty</div>
+        </div>
+      </div>
+
+      <div>
+        <span class="field-label">Your Banner Color</span>
+        <div id="lobby-color-picker" class="color-picker"></div>
+      </div>
+
+      <div id="lobby-countdown" class="countdown-banner hidden">Starting in 3...</div>
+
+      <button id="btn-lobby-ready" class="btn btn-green btn-block">Ready Up</button>
+    </div>
+  </section>
+
+  <!-- 4. MOBILE BATTLEFIELD HUD -->
+  <div id="hud" class="hidden">
+    <header class="hud-top">
+      <div class="res-strip">
+        <div class="res-pill">
+          <img class="pixel-icon" src="/assets/sprites/icon_gold.png" alt="Gold" />
+          <span id="hud-gold">250</span>
+        </div>
+        <div class="res-pill">
+          <img class="pixel-icon" src="/assets/sprites/icon_wood.png" alt="Wood" />
+          <span id="hud-wood">200</span>
+        </div>
+        <div class="res-pill">
+          <img class="pixel-icon" src="/assets/sprites/icon_stone.png" alt="Stone" />
+          <span id="hud-stone">100</span>
+        </div>
+        <div class="res-pill">
+          <img class="pixel-icon" src="/assets/sprites/icon_pop.png" alt="Pop" />
+          <span id="hud-pop">3/10</span>
+        </div>
+      </div>
+
+      <div class="hud-top-right">
+        <span id="hud-timer" class="match-timer">00:00</span>
+        <button id="btn-toggle-map" class="btn btn-sm">Map</button>
+        <button id="btn-hud-pause" class="btn btn-sm">Menu</button>
+      </div>
+    </header>
+
+    <div id="toast-area" class="toast-area"></div>
+
+    <div id="place-bar" class="panel place-bar hidden">
+      <span id="place-label" style="font-size:11px;font-weight:900;color:var(--brass-hi);">Tap map to place</span>
+      <button id="btn-place-cancel" class="btn btn-sm btn-danger">Cancel</button>
+    </div>
+
+    <!-- Collapsible Minimap (hidden by default on small phones so battlefield is clean) -->
+    <div id="minimap-wrap" class="minimap-wrap hidden">
+      <canvas id="minimap-canvas" width="110" height="80"></canvas>
+    </div>
+
+    <!-- Thumb-Friendly Zoom Controls -->
+    <div class="zoom-controls">
+      <button id="btn-zoom-in" class="btn zoom-btn" aria-label="Zoom in">+</button>
+      <button id="btn-zoom-out" class="btn zoom-btn" aria-label="Zoom out">&minus;</button>
+      <button id="btn-zoom-base" class="btn zoom-btn" style="font-size:10px;" aria-label="Center on base">HQ</button>
+    </div>
+
+    <!-- Restore button when command panel is hidden -->
+    <button id="btn-show-hud" class="btn btn-gold hud-restore-btn hidden">Show Controls</button>
+
+    <!-- Collapsible Bottom Command Panel -->
+    <footer id="hud-bottom" class="hud-bottom">
+      <div class="selection-strip">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+          <span id="sel-title" class="sel-title">Ready</span>
+          <span id="sel-meta" class="sel-meta">Tap unit or building</span>
+        </div>
+        <button id="btn-hide-hud" class="btn btn-sm" style="min-height:28px;padding:2px 8px;">Hide</button>
+      </div>
+
+      <div id="sel-queue" class="queue-row hidden"></div>
+
+      <div class="hud-bottom-bar">
+        <button id="tab-build" class="btn btn-gold">Build</button>
+        <button id="tab-train" class="btn hidden">Train</button>
+        <button id="btn-select-mode" class="btn">Box</button>
+        <button id="btn-select-army" class="btn hidden">Army</button>
+        <button id="btn-stop-units" class="btn hidden">Stop</button>
+        <button id="btn-toggle-all-build" class="btn">All</button>
+      </div>
+
+      <div id="cmd-grid" class="cmd-grid"></div>
+    </footer>
+  </div>
+
+  <!-- 5. PAUSE MENU -->
+  <section id="screen-pause" class="screen overlay-dim hidden">
+    <div class="panel dialog-card" style="max-width:320px;">
+      <div class="dialog-header">
+        <h2 class="dialog-title">Menu</h2>
+        <button id="btn-pause-resume" class="btn btn-sm">Resume</button>
+      </div>
+      <button id="btn-pause-settings" class="btn btn-block">Audio &amp; Display</button>
+      <button id="btn-pause-surrender" class="btn btn-danger btn-block">Surrender</button>
+      <button id="btn-pause-leave" class="btn btn-block">Leave Match</button>
+    </div>
+  </section>
+
+  <!-- 6. SETTINGS -->
+  <section id="screen-settings" class="screen overlay-dim hidden">
+    <div class="panel dialog-card" style="max-width:340px;">
+      <div class="dialog-header">
+        <h2 class="dialog-title">Settings</h2>
+        <button id="btn-settings-close" class="btn btn-sm">Done</button>
+      </div>
+      <label class="setting-row">
+        <span>Mute Audio</span>
+        <input id="chk-mute" type="checkbox" />
+      </label>
+      <label class="setting-row">
+        <span>SFX Volume</span>
+        <input id="rng-volume" type="range" min="0" max="100" value="70" />
+      </label>
+      <label class="setting-row">
+        <span>Show Grid Lines</span>
+        <input id="chk-grid" type="checkbox" />
+      </label>
+    </div>
+  </section>
+
+  <!-- 7 & 8. VICTORY / DEFEAT -->
+  <section id="screen-result" class="screen overlay-dim hidden">
+    <div class="panel dialog-card" style="max-width:390px;">
+      <div style="text-align:center;">
+        <h2 id="result-title" class="game-title" style="font-size:34px;">VICTORY</h2>
+        <p id="result-reason" style="margin:4px 0 0;color:var(--text-dim);font-size:13px;"></p>
+      </div>
+
+      <div id="result-stats" class="stats-grid"></div>
+
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button id="btn-rematch" class="btn btn-green btn-block">Rematch</button>
+        <button id="btn-result-menu" class="btn btn-block">Main Menu</button>
+      </div>
+    </div>
+  </section>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/vendor/phaser/phaser.min.js"></script>
+  <script src="/shared/protocol.js"></script>
+  <script src="/shared/game-config.js"></script>
+  <script src="/js/AudioEngine.js"></script>
+  <script src="/js/NetworkClient.js"></script>
+  <script src="/js/Minimap.js"></script>
+  <script src="/js/GameScene.js"></script>
+  <script src="/js/main.js"></script>
+</body>
+</html>

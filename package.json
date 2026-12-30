@@ -1,0 +1,22 @@
+{
+  "name": "mini-rts",
+  "version": "1.0.0",
+  "description": "Complete 1v1 real-time multiplayer medieval pixel-art RTS browser game",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "assets": "node scripts/generate-assets.js",
+    "test": "node --test tests/server.test.js",
+    "test:e2e": "node tests/multiplayer.e2e.js",
+    "test:all": "node --test tests/server.test.js && node tests/multiplayer.e2e.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "phaser": "^3.88.2",
+    "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.1"
+  }
+}
